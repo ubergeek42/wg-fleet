@@ -643,3 +643,13 @@ def test_dashboard_shows_connection_type(url_fleet, mock_wg, host_key):
     page = test_client.get('/fleet/bs26-ma').text
     assert 'class="conn conn-wstunnel"' in page
     assert '127.0.0.1:40122' not in page
+
+def test_index_shows_client_counts_and_removed_badge(url_fleet, mock_wg, host_key):
+    """Test the index page shows client counts per fleet and marks removed fleets"""
+    test_client, config, _ = url_fleet
+    enroll(test_client, host_key)
+    config.fleets['bs26-ma'].removed = True
+
+    page = test_client.get('/').text
+    assert '1 client' in page and '0 clients' in page
+    assert 'badge-removed">removed<' in page

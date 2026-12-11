@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
@@ -474,14 +475,18 @@ templates.env.filters['humanize'] = humanize_timedelta
 templates.env.filters['tunneled'] = wireguard.endpoint_is_tunneled
 
 @web_router.get("/", response_class=HTMLResponse)
-async def index(request: Request):
+async def index(request: Request, db: Session = Depends(get_db_session)):
     """Fleet list page"""
     try:
         host_ca_key = host_ca.public_key()
     except FileNotFoundError:
         host_ca_key = None
+    client_counts = dict(
+        db.query(Client.fleet_id, func.count(Client.id)).group_by(Client.fleet_id).all()
+    )
     return templates.TemplateResponse(request, "index.html", {
-        "fleets": app_config.fleets.keys(),
+        "fleets": app_config.fleets,
+        "client_counts": client_counts,
         "host_ca_key": host_ca_key,
         "domain": app_config.domain
     })

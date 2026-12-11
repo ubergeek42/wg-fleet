@@ -22,22 +22,32 @@
             background: white;
             border: 1px solid #ddd;
             border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
         }
-        .fleet-list a {
-            color: #0066cc;
-            text-decoration: none;
-        }
-        .fleet-list a:hover {
-            text-decoration: underline;
-        }
+        .fleet-list a { color: #0066cc; text-decoration: none; font-weight: bold; }
+        .fleet-list a:hover { text-decoration: underline; }
+        .fleet-meta { color: #666; font-size: 0.9em; }
+        .badge-removed { background: #f8d7da; color: #721c24; padding: 2px 6px; border-radius: 3px; font-size: 0.85em; font-weight: bold; margin-left: 6px; }
     </style>
 </head>
 <body>
     <h1>wg-fleet Manager</h1>
     <h2>Fleets</h2>
     <ul class="fleet-list">
-    {% for fleet_name in fleets %}
-        <li><a href="/fleet/{{ fleet_name }}">{{ fleet_name }}</a></li>
+    {% for fleet_name, fleet_config in fleets.items() %}
+        {% set count = client_counts.get(fleet_name, 0) %}
+        <li>
+            <span>
+                <a href="/fleet/{{ fleet_name }}">{{ fleet_name }}</a>
+                {% if fleet_config.removed %}<span class="badge-removed">removed</span>{% endif %}
+            </span>
+            <span class="fleet-meta">
+                {{ 'static' if fleet_config.static else (fleet_config.node or '') }}
+                &middot; {{ count }} {{ 'client' if count == 1 else 'clients' }}
+            </span>
+        </li>
     {% endfor %}
     </ul>
     {% if host_ca_key %}
