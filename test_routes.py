@@ -643,3 +643,11 @@ def test_dashboard_shows_connection_type(url_fleet, mock_wg, host_key):
     page = test_client.get('/fleet/bs26-ma').text
     assert 'class="conn conn-wstunnel"' in page
     assert '127.0.0.1:40122' not in page
+
+def test_dashboard_shows_wg_error_banner(url_fleet, mock_wg, host_key):
+    """Test a WireGuard failure renders a warning banner instead of silent N/A"""
+    test_client, _, _ = url_fleet
+    enroll(test_client, host_key)
+    mock_wg.list_peers.side_effect = RuntimeError("wg failed")
+    page = test_client.get('/fleet/bs26-ma').text
+    assert 'class="wg-warning"' in page and 'Unavailable' in page

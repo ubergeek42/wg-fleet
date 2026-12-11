@@ -70,6 +70,14 @@
             color: #666;
             font-size: 0.9em;
         }
+        .wg-warning {
+            margin: 12px 0;
+            padding: 10px 14px;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            color: #721c24;
+        }
     </style>
 </head>
 <body>
@@ -128,6 +136,12 @@
     {% endif %}
 
     <h2>Active Clients ({{ clients|length }})</h2>
+    {% if wg_error %}
+    <div class="wg-warning">
+        <strong>Warning:</strong> Could not read WireGuard peer stats for <code>{{ fleet_config.interface }}</code>.
+        Connection and handshake information is temporarily unavailable.
+    </div>
+    {% endif %}
     <table id="clients">
         <thead>
             <tr>
@@ -150,7 +164,9 @@
                 <td>{{ client.public_key[:16] }}...</td>
                 <td>{{ client.http_request_ip }}</td>
                 <td>
-                    {% if not client.wg_endpoint %}
+                    {% if wg_error %}
+                        Unavailable
+                    {% elif not client.wg_endpoint %}
                         N/A
                     {% elif client.wg_endpoint|tunneled %}
                         <span class="conn conn-wstunnel">wstunnel</span>
@@ -163,8 +179,10 @@
                     {{ client.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}<br>
                     <span style="color: #999; font-size: 0.85em;">({{ client.timestamp|humanize }})</span>
                 </td>
-                <td class="timestamp" data-sort="{{ client.wg_last_handshake.strftime('%Y-%m-%d %H:%M:%S') if client.wg_last_handshake else '' }}">
-                    {% if client.wg_last_handshake %}
+                <td class="timestamp" data-sort="{{ client.wg_last_handshake.strftime('%Y-%m-%d %H:%M:%S') if not wg_error and client.wg_last_handshake else '' }}">
+                    {% if wg_error %}
+                        Unavailable
+                    {% elif client.wg_last_handshake %}
                         {{ client.wg_last_handshake.strftime('%Y-%m-%d %H:%M:%S') }}<br>
                         <span style="color: #999; font-size: 0.85em;">({{ client.wg_last_handshake|humanize }})</span>
                     {% else %}
