@@ -502,6 +502,7 @@ async def fleet_detail(
     clients = db.query(Client).filter_by(fleet_id=fleet_name).all()
 
     # Optionally merge WireGuard stats
+    wg_error = False
     try:
         wg_peers = wireguard.list_peers(fleet_config.interface)
         wg_map = {peer['public_key']: peer for peer in wg_peers}
@@ -517,12 +518,14 @@ async def fleet_detail(
                 client.wg_last_handshake = None
                 client.wg_endpoint = None
     except Exception as e:
+        wg_error = True
         logger.warning(f"Failed to fetch WireGuard stats: {e}")
 
     return templates.TemplateResponse(request, "fleet.html", {
         "fleet_name": fleet_name,
         "fleet_config": fleet_config,
-        "clients": clients
+        "clients": clients,
+        "wg_error": wg_error
     })
 
 def create_app(config, session_factory, engine, lifespan=None):
